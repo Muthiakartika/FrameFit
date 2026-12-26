@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f8f5"><meta name="description" content="Kenali bentuk wajah dan temukan gaya frame kacamata yang cocok.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>FrameFit — Temukan frame yang cocok</title><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar"><div class="wrap top-inner">
+<a class="brand" href="#studio"><span class="logo"><i></i><i></i></span>framefit<span class="brand-dot">.</span></a>
+<nav aria-label="Navigasi"><button class="nav-btn active" data-tab="studio">Studio</button><button class="nav-btn" data-tab="guide">Panduan wajah</button><button class="nav-btn" data-tab="favorites">Favorit <span id="fav-count"></span></button></nav>
+<button class="install" id="install" hidden>↓ <span>Instal aplikasi</span></button>
+</div></header>
+<main class="wrap">
+<section id="studio" class="view">
+<div class="intro"><div><div class="eyebrow"><span></span> PERSONAL EYEWEAR STUDIO</div><h1>Frame yang tepat,<br><em>untuk wajahmu.</em></h1><p>Kenali proporsi wajahmu, lalu coba berbagai gaya kacamata langsung di fotomu.</p></div><div class="steps"><div class="step current" id="s1"><b>1</b>Foto</div><span></span><div class="step" id="s2"><b>2</b>Analisis</div><span></span><div class="step" id="s3"><b>3</b>Coba frame</div></div></div>
+<div class="studio-grid">
+<section class="panel photo-panel">
+<div class="panel-heading"><div><h2>Foto wajah</h2><p>Hadapkan wajah lurus ke kamera</p></div><span id="photo-status" class="tag">Belum ada foto</span></div>
+<div class="photo-stage" id="stage">
+<canvas id="photo" aria-label="Foto wajah dan simulasi kacamata"></canvas>
+<video id="video" autoplay playsinline muted hidden></video>
+<div id="empty-photo" class="empty-photo"><div class="face-guide"><div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div><div class="face-oval"><div class="eye-line"></div><div class="nose-line"></div><div class="mouth-line"></div></div><span class="scan-line"></span></div><h3>Mulai dengan fotomu</h3><p>Scan langsung atau pilih selfie,<br>tanpa kacamata atau filter.</p><button class="primary camera-primary" id="camera"><span class="camera-icon"></span> Scan wajah dengan kamera</button><button class="camera-btn" id="upload">Unggah foto sebagai alternatif</button></div>
+<div class="stage-tools" id="stage-tools" hidden><button id="landmarks-toggle" class="small" aria-pressed="true">Titik wajah</button><div class="stage-actions"><button id="scan-again" class="small">Scan ulang</button><button id="newphoto" class="small">Ganti foto</button></div></div>
+<div id="scan-overlay" class="scan-overlay" hidden><div class="scan-oval"></div><span id="scan-message">Menyiapkan pemindai wajah…</span></div><div class="camera-controls" id="camera-controls" hidden><button class="primary" id="capture">Scan sekarang</button><button class="small" id="cancel-camera">Batal</button></div>
+
+</div>
+<div class="manual-hint" id="manual-hint" hidden><b id="manual-title"></b><span id="manual-detail"></span><div><button id="manual-back">Kembali</button><button id="manual-cancel">Batal</button></div></div>
+<input id="file" type="file" accept="image/*" hidden><input id="camera-file" type="file" accept="image/*" capture="user" hidden>
+<div id="photo-footer" class="photo-footer"><span class="privacy-icon">✓</span><span>Foto diproses lokal di perangkatmu dan tidak disimpan ke server.</span></div>
+<div id="fit-controls" hidden class="fit-controls">
+<div class="fit-title"><b>Sesuaikan frame</b><button id="reset-fit" class="text-button">Reset</button></div>
+<div class="fit-row"><label for="scale">Ukuran</label><input id="scale" type="range" min="70" max="135" value="100"><span id="scale-value">100%</span></div>
+<div class="fit-row"><label for="offset">Vertikal</label><input id="offset" type="range" min="-25" max="25" value="0"><span id="offset-value">0</span></div>
+<div class="fit-row"><label for="horizontal">Horizontal</label><input id="horizontal" type="range" min="-25" max="25" value="0"><span id="horizontal-value">0</span></div>
+</div>
+</section>
+<aside class="panel result-panel" aria-live="polite">
+<div class="panel-heading"><div><h2>Analisis bentuk wajah</h2><p>Hasil berdasarkan proporsi wajah</p></div><span class="analysis-icon">✦</span></div>
+<div id="result-empty" class="result-empty"><div class="result-orb"><span class="face-shape"></span><span class="orbit-dot"></span></div><h3>Belum ada hasil</h3><p>Scan wajah dengan kamera atau unggah foto untuk mengetahui perkiraan bentuk wajah dan rekomendasi frame.</p><button class="text-button" id="quiz-start">Tanpa kamera atau foto? Analisis manual</button></div>
+<div id="loading" class="result-empty" hidden><div class="spinner"></div><h3 id="loading-title">Menganalisis wajah…</h3><p id="loading-detail">Model mendeteksi titik wajah. Tunggu sebentar.</p></div>
+<div id="result-error" class="result-empty" hidden><div class="error-orb">!</div><h3 id="error-title">Wajah belum terdeteksi</h3><p id="error-detail"></p><button class="primary" id="retry">Coba lagi</button><button class="text-button" id="manual-start">Tandai wajah manual</button><button class="text-button" id="quiz-error">Jawab pertanyaan bentuk wajah</button></div>
+<div id="result-data" hidden><div class="shape-result"><div class="shape-icon" id="shape-icon"></div><div><span class="micro">PERKIRAAN BENTUK WAJAH</span><h3 id="shape-name"></h3><p id="shape-desc"></p></div></div><div id="close-match" class="close-match" hidden></div><div id="measurements" class="measurements"></div><div class="why"><h3>Frame yang bisa kamu coba</h3><p id="why-text"></p></div><div class="result-actions"><button class="text-button" id="adjust">Koreksi titik wajah</button><button class="text-button" id="recheck">Ulangi analisis</button></div><p class="note">Hasil merupakan estimasi visual, bukan aturan penampilan. Bentuk wajah dapat berada di antara dua kategori.</p></div>
+<div id="quiz" hidden><h3>Kenali bentuk wajahmu</h3><p class="note">Lihat wajahmu lurus di cermin atau foto.</p><form id="quiz-form"><label>Proporsi wajah<select required name="length"><option value="">Pilih jawaban</option><option value="0">Panjang dan lebar hampir sama</option><option value="1">Sedikit lebih panjang</option><option value="2">Jauh lebih panjang</option></select></label><label>Bagian wajah terlebar<select name="widest" required><option value="">Pilih jawaban</option><option value="forehead">Dahi</option><option value="cheek">Tulang pipi</option><option value="jaw">Rahang</option><option value="equal">Hampir sama</option></select></label><label>Bentuk rahang dan dagu<select name="jaw" required><option value="">Pilih jawaban</option><option value="round">Membulat / lembut</option><option value="angular">Tegas / bersudut</option><option value="pointed">Menyempit ke dagu</option></select></label><button class="primary" type="submit">Lihat hasil</button><button class="text-button" type="button" id="quiz-close">Batal</button></form></div>
+</aside>
+</div>
+<section class="frame-section" id="frames"><div class="section-heading"><div><h2>Temukan gaya frame</h2><p id="frame-subtitle">Pilih frame untuk melihat bentuk dan warnanya.</p></div><div class="segmented"><button id="all-frames" class="selected">Semua</button><button id="recommended-frames">Rekomendasi</button></div></div>
+<div class="color-bar"><span>Warna frame</span><div id="colors" class="colors"></div><span id="selected-color">Hitam</span></div><div id="frame-grid" class="frame-grid"></div><p class="note">Simulasi 2D untuk membantu memilih gaya. Ukuran, kenyamanan, dan resep lensa tetap perlu dikonfirmasi saat mencoba kacamata secara langsung.</p></section>
+</section>
+<section id="guide" class="view hidden-view"><div class="page-head"><h1>Panduan bentuk wajah</h1><p>Kenali tujuh kategori umum. Setiap wajah unik dan bisa memiliki ciri lebih dari satu bentuk.</p></div><div id="guide-grid" class="guide-grid"></div></section>
+<section id="favorites" class="view hidden-view"><div class="page-head"><h1>Frame favorit</h1><p>Simpan gaya yang ingin kamu pertimbangkan lagi. Daftar ini hanya tersimpan di perangkatmu.</p></div><div id="favorite-grid" class="frame-grid"></div><div id="no-favorites" class="panel empty-favs"><h3>Belum ada favorit</h3><p>Ketuk ikon hati pada frame yang kamu sukai.</p><button class="primary" id="go-studio">Jelajahi frame</button></div></section>
+<footer><span>framefit<span class="brand-dot">.</span></span><span>Privat secara bawaan · Dibuat untuk menemukan gayamu sendiri</span></footer>
+</main><div id="toast" role="status" hidden></div>
+<script type="module" src="./app.js"></script></body></html>
