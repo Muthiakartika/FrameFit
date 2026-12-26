@@ -1,0 +1,4 @@
+MediaPipe Tasks Vision 0.10.22-rc.20250304, copyright Google LLC; Apache-2.0.
+Face Landmarker model from the MediaPipe model repository.
+Face-API 1.7.15 by Vladimir Mandic, packaged with Tiny Face Detector and Tiny 68-point Face Landmark model; see face-api/LICENSE.
+FrameFit processes camera frames and photos locally. No face recognition or identity matching is performed.
