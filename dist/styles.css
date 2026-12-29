@@ -163,3 +163,8 @@ main.wrap{padding-bottom:35px}
  #toast{bottom:calc(83px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 30px)}
 }
 @media(max-width:350px){.wrap{width:calc(100% - 24px)}.steps{padding:9px 8px;gap:4px}.step{font-size:11.5px}.photo-stage{min-height:317px}.frame-info p{font-size:11px}.nav-btn{font-size:11px}}
+
+/* Product photography */
+.frame-art{background:radial-gradient(ellipse at 50% 56%,#fff 5%,#f3f6f2 70%,#edf1ed 100%);height:150px}
+.frame-art canvas{width:92%;max-width:255px;height:auto}
+@media(max-width:740px){.frame-art{height:126px}.frame-art canvas{width:96%}}

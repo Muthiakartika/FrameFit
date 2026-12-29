@@ -52,7 +52,7 @@ function lensPath(c,type){
  default:c.moveTo(-35,-30);c.lineTo(27,-30);c.lineTo(42,-11);c.lineTo(32,24);c.lineTo(0,34);c.lineTo(-30,22);c.lineTo(-42,-10);break;}
  c.closePath();
 }
-function drawGlasses(c,type,col,cx,cy,width,angle=0,overlay=false){
+function drawOutlineGlasses(c,type,col,cx,cy,width,angle=0,overlay=false){
  c.save();c.translate(cx,cy);c.rotate(angle);c.scale(width/193,width/193);c.lineJoin='round';c.lineCap='round';c.strokeStyle=col;c.lineWidth=type==='aviator'||type==='oval'?3.5:5.8;
  const thin=type==='aviator'||type==='oval';if(type==='browline')c.lineWidth=2.8;
  c.beginPath();c.moveTo(-9,-5);c.quadraticCurveTo(0,-13,9,-5);c.stroke();
@@ -67,6 +67,92 @@ function drawGlasses(c,type,col,cx,cy,width,angle=0,overlay=false){
  }
  c.restore();
 }
+// Product-photo assets: one transparent contact sheet, cropped in memory.
+// The same original eyewear image is used for the catalogue and photo try-on.
+const photoFrames=new Map();
+const photoColors=new Map();
+const tryOnFrames=new Map();
+const photoAtlas=new Image();
+function initPhotoFrames(){
+  const sw=photoAtlas.naturalWidth,sh=photoAtlas.naturalHeight;
+  if(!sw||!sh)return;
+  const source=document.createElement('canvas');source.width=sw;source.height=sh;
+  const g=source.getContext('2d',{willReadFrequently:true});
+  g.drawImage(photoAtlas,0,0);
+  for(let n=0;n<frames.length;n++){
+    const id=frames[n].id,row=Math.floor(n/3),col=n%3;
+    const x=Math.floor(sw*col/3),y=Math.floor(sh*row/3),w=Math.floor(sw*(col+1)/3)-x,h=Math.floor(sh*(row+1)/3)-y;
+    const raw=g.getImageData(x,y,w,h),pixels=raw.data;
+    let left=w,top=h,right=-1,bottom=-1;
+    for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+      if(pixels[(py*w+px)*4+3]>42){left=Math.min(left,px);right=Math.max(right,px);top=Math.min(top,py);bottom=Math.max(bottom,py)}
+    }
+    if(right<=left||bottom<=top)continue;
+    const pad=3;
+    left=Math.max(0,left-pad);top=Math.max(0,top-pad);right=Math.min(w-1,right+pad);bottom=Math.min(h-1,bottom+pad);
+    const frame=document.createElement('canvas');frame.width=right-left+1;frame.height=bottom-top+1;
+    frame.getContext('2d').drawImage(source,x+left,y+top,frame.width,frame.height,0,0,frame.width,frame.height);
+    photoFrames.set(id,frame);
+    tryOnFrames.set(id,frontOnly(frame,id));
+  }
+  renderFrames();renderFavorites();draw();
+}
+// For virtual fitting, exclude the folded-back temple ends seen through the
+// lenses in the catalogue photo. Keep the front rim, bridge, and nose pads.
+const lensInteriors={
+ rectangle:[[.06,.25],[.10,.14],[.37,.14],[.45,.29],[.405,.81],[.32,.89],[.13,.88],[.075,.70]],
+ round:[[.08,.46],[.11,.25],[.18,.105],[.29,.105],[.38,.23],[.43,.47],[.41,.68],[.34,.85],[.22,.89],[.12,.75]],
+ cat:[[.075,.21],[.19,.22],[.29,.36],[.43,.39],[.39,.70],[.31,.88],[.21,.90],[.13,.77],[.086,.53]],
+ square:[[.073,.24],[.13,.16],[.39,.16],[.44,.30],[.40,.78],[.35,.86],[.14,.86],[.08,.70]],
+ aviator:[[.065,.32],[.14,.19],[.35,.18],[.44,.34],[.38,.68],[.29,.89],[.21,.90],[.12,.72]],
+ wayfarer:[[.075,.24],[.14,.16],[.39,.16],[.44,.30],[.39,.76],[.32,.86],[.14,.84],[.09,.68]],
+ oval:[[.07,.50],[.13,.25],[.23,.12],[.34,.16],[.43,.38],[.43,.58],[.34,.84],[.23,.89],[.13,.75]],
+ browline:[[.085,.28],[.15,.23],[.39,.23],[.43,.36],[.39,.77],[.31,.87],[.16,.85],[.095,.65]],
+ geo:[[.08,.40],[.17,.15],[.32,.14],[.43,.37],[.41,.69],[.33,.85],[.19,.85],[.10,.70]]
+};
+function frontOnly(base,id){
+  const out=document.createElement('canvas');out.width=base.width;out.height=base.height;
+  const g=out.getContext('2d');g.drawImage(base,0,0);
+  const points=lensInteriors[id];if(!points)return out;
+  g.globalCompositeOperation='destination-out';
+  for(const side of [0,1]){
+    g.beginPath();
+    points.forEach(([x,y],i)=>{const px=(side?1-x:x)*out.width,py=y*out.height;i?g.lineTo(px,py):g.moveTo(px,py)});
+    g.closePath();g.fill();
+  }
+  g.globalCompositeOperation='source-over';return out;
+}
+function coloredPhoto(type,col,overlay){
+  const base=(overlay?tryOnFrames:photoFrames).get(type);if(!base)return null;
+  if(col==='#242722')return base;
+  const key=type+col+String(overlay);if(photoColors.has(key))return photoColors.get(key);
+  const output=document.createElement('canvas');output.width=base.width;output.height=base.height;
+  const gc=output.getContext('2d',{willReadFrequently:true});gc.drawImage(base,0,0);
+  const im=gc.getImageData(0,0,output.width,output.height),a=im.data;
+  const target=[parseInt(col.slice(1,3),16),parseInt(col.slice(3,5),16),parseInt(col.slice(5,7),16)];
+  for(let i=0;i<a.length;i+=4){
+    if(a[i+3]===0)continue;
+    const luminance=(a[i]*.2126+a[i+1]*.7152+a[i+2]*.0722)/255;
+    const shade=Math.min(1,luminance/.22),light=Math.max(0,(luminance-.22)/.78);
+    for(let j=0;j<3;j++)a[i+j]=Math.round((target[j]*shade)*(1-light)+255*light);
+  }
+  gc.putImageData(im,0,0);photoColors.set(key,output);return output;
+}
+const eyeHeight={rectangle:.50,round:.48,cat:.47,square:.48,aviator:.40,wayfarer:.47,oval:.49,browline:.46,geo:.49};
+function drawGlasses(c,type,col,cx,cy,width,angle=0,overlay=false){
+  const img=coloredPhoto(type,col,overlay);
+  if(!img)return drawOutlineGlasses(c,type,col,cx,cy,width,angle,overlay);
+  let w=width,h=w*img.height/img.width;
+  if(!overlay&&h>144){w*=144/h;h=144}
+  c.save();c.translate(cx,cy);c.rotate(angle);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  if(!overlay){c.shadowColor='rgba(19,35,27,.15)';c.shadowBlur=7;c.shadowOffsetY=4}
+  c.drawImage(img,-w/2,-h*(overlay?(eyeHeight[type]||.5):.5),w,h);
+  c.restore();
+}
+photoAtlas.onload=initPhotoFrames;
+photoAtlas.src='./frame-photos.png';
+
 function card(frame,favView=false){
  let item=document.createElement('article');item.className='frame-card'+(selected===frame.id?' active':'');
  const rec=resultKey&&shapes[resultKey].frames.includes(frame.id);
